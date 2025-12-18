@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Inventory Valuation: FIFO, LIFO & AVCO</title>
+    <style>
+        /* --- CSS Variables for Theming --- */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --background-color: #f4f7f6;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #ddd;
+            --fifo-color: #3498db; /* Blue */
+            --lifo-color: #e74c3c; /* Red */
+            --avco-color: #2ecc71; /* Green */
+            --shadow: 0 4px 15px rgba(0,0,0,0.08);
+            --danger-color: #c0392b;
+            --profit-color: #27ae60;
+        }
+
+        /* --- Basic Setup --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 2rem 1rem;
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        h1 { font-size: 2.8rem; text-align: center; color: var(--primary-color); }
+        h2 { font-size: 2rem; border-bottom: 2px solid var(--secondary-color); padding-bottom: 0.5rem; margin-top: 2rem; }
+        h3 { font-size: 1.5rem; color: var(--primary-color); }
+
+        section {
+            padding: 3rem 0;
+        }
+        
+        /* --- Card & Table Styling --- */
+        .card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+
+        th, td {
+            padding: 0.8rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        /* --- Form Styling --- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .form-group input, .form-group select {
+            padding: 0.8rem;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+        }
+
+        /* --- Button Styling --- */
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            margin-right: 0.5rem;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background-color: var(--secondary-color); color: white; }
+        .btn-primary:hover { background-color: #2980b9; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .btn-danger:hover { background-color: #a93226; }
+        .btn-success { background-color: var(--avco-color); color: white; }
+        .btn-success:hover { background-color: #27ae60; }
+        .btn-secondary { background-color: #95a5a6; color: white; }
+        .btn-secondary:hover { background-color: #7f8c8d; }
+        .btn:disabled { background-color: #bdc3c7; cursor: not-allowed; transform: none; }
+
+        #calculate-btn {
+            display: block;
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.2rem;
+        }
+
+        /* --- Navigation --- */
+        .main-nav {
+            background: var(--primary-color);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .main-nav ul {
+            list-style: none;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .main-nav ul li {
+            margin: 0 1rem;
+        }
+        .main-nav ul li a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        .main-nav ul li a:hover {
+            color: var(--secondary-color);
+        }
+
+        /* --- Result & Method Styling --- */
+        .result-box {
+            padding: 1.5rem;
+            border-left: 5px solid;
+            margin-top: 1.5rem;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .result-box h3 { margin-top: 0; }
+        .result-box p { margin-bottom: 0.5rem; }
+        .result-box strong { font-weight: 700; }
+        .result-box .profit { color: var(--profit-color); font-weight: 700; }
+        .fifo-result { border-color: var(--fifo-color); }
+        .lifo-result { border-color: var(--lifo-color); }
+        .avco-result { border-color: var(--avco-color); }
+        .calculation-steps {
+            font-family: 'Courier New', Courier, monospace;
+            background: #eee;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+        }
+        
+        .method-card {
+            border-top: 5px solid;
+            padding-top: 1rem;
+        }
+        .method-card.fifo { border-color: var(--fifo-color); }
+        .method-card.lifo { border-color: var(--lifo-color); }
+        .method-card.avco { border-color: var(--avco-color); }
+        .method-card h3 { color: var(--primary-color); }
+        .method-card ul { list-style: none; padding-left: 0; }
+        .method-card ul li::before { content: "✔ "; color: var(--avco-color); font-weight: bold; }
+        .method-card .cons ul li::before { content: "✘ "; color: var(--lifo-color); }
+
+        /* --- Footer --- */
+        .main-footer {
+            text-align: center;
+            padding: 2rem 0;
+            margin-top: 2rem;
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        /* --- Responsive Design --- */
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .main-nav ul li { margin: 0.5rem; }
+            .container { padding: 1rem 0.5rem; }
+            .card { padding: 1.5rem 1rem; }
+            table { font-size: 0.9rem; }
+            th, td { padding: 0.6rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav class="main-nav">
+        <ul>
+            <li><a href="#data-input">1. Enter Data</a></li>
+            <li><a href="#calculator">2. Calculate</a></li>
+            <li><a href="#results">3. See Results</a></li>
+            <li><a href="#methods">4. Learn More</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <header>
+            <h1>Advanced Inventory Valuation</h1>
+            <p style="text-align: center; font-size: 1.2rem; color: #555;">Build your own scenario with dates and sales price to see the impact on Gross Profit.</p>
+        </header>
+
+        <section id="data-input">
+            <div class="card">
+                <h2>Step 1: Add Inventory & Purchases</h2>
+                <p>Record your beginning inventory and any purchases. Include the date for each transaction.</p>
+                
+                <form id="transaction-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="transaction-type">Transaction Type</label>
+                            <select id="transaction-type" required>
+                                <option value="Beginning Inventory">Beginning Inventory</option>
+                                <option value="Purchase">Purchase</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="transaction-date">Date</label>
+                            <input type="date" id="transaction-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="quantity">Quantity (Units)</label>
+                            <input type="number" id="quantity" min="1" step="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cost-per-unit">Cost per Unit ($)</label>
+                            <input type="number" id="cost-per-unit" min="0.01" step="0.01" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Transaction</button>
+                </form>
+
+                <hr style="margin: 2rem 0;">
+
+                <h3>Current Inventory Transactions</h3>
+                <table id="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Cost per Unit</th>
+                            <th>Total Value</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody">
+                        <!-- User transactions will be added here -->
+                    </tbody>
+                    <tfoot id="inventory-tfoot">
+                        <tr style="font-weight: bold; background-color: #ecf0f1;">
+                            <td>Total</td>
+                            <td>-</td>
+                            <td id="total-qty">0</td>
+                            <td>-</td>
+                            <td id="total-value">$0.00</td>
+                            <td>-</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>Step 1b: Record the Sale</h2>
+                <p>Enter the details of the sale that occurred.</p>
+                <form id="sale-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="sale-date">Sale Date</label>
+                            <input type="date" id="sale-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sale-quantity">Quantity Sold</label>
+                            <input type="number" id="sale-quantity" min="1" step="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sale-price">Sales Price per Unit ($)</label>
+                            <input type="number" id="sale-price" min="0.01" step="0.01" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Record Sale</button>
+                </form>
+                <div id="sale-details" style="margin-top: 2rem; display: none;">
+                    <h3>Recorded Sale Details</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Quantity Sold</th>
+                                <th>Sales Price per Unit</th>
+                                <th>Total Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td id="sale-details-date">-</td>
+                                <td id="sale-details-qty">-</td>
+                                <td id="sale-details-price">-</td>
+                                <td id="sale-details-revenue">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="calculator">
+            <div class="card">
+                <h2>Step 2: Calculate Valuation</h2>
+                <p>Once you've entered your inventory and sale data, click the button to see the analysis.</p>
+                <button id="calculate-btn" class="btn btn-success" disabled>Calculate Inventory Valuation</button>
+
+                <div id="results-container">
+                    <!-- Results will be injected here by JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <section id="results">
+             <div class="card">
+                <h2>Step 3: Results Summary</h2>
+                <p>This table compares the final outcomes, including Gross Profit, for each method based on your data.</p>
+                <table id="summary-table">
+                    <thead>
+                        <tr>
+                            <th>Valuation Method</th>
+                            <th>Total Revenue</th>
+                            <th>Cost of Goods Sold (COGS)</th>
+                            <th>Gross Profit</th>
+                            <th>Ending Inventory</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>FIFO (First-In, First-Out)</td>
+                            <td class="revenue-fifo">-</td>
+                            <td class="cogs-fifo">-</td>
+                            <td class="profit-fifo">-</td>
+                            <td class="ending-fifo">-</td>
+                        </tr>
+                        <tr>
+                            <td>LIFO (Last-In, First-Out)</td>
+                            <td class="revenue-lifo">-</td>
+                            <td class="cogs-lifo">-</td>
+                            <td class="profit-lifo">-</td>
+                            <td class="ending-lifo">-</td>
+                        </tr>
+                        <tr>
+                            <td>AVCO (Average Cost)</td>
+                            <td class="revenue-avco">-</td>
+                            <td class="cogs-avco">-</td>
+                            <td class="profit-avco">-</td>
+                            <td class="ending-avco">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="methods">
+            <div class="card">
+                <h2>Step 4: Method Explanations</h2>
+                <!-- (Method explanations remain the same) -->
+                <article class="method-card fifo">
+                    <h3>🔵 FIFO (First-In, First-Out)</h3>
+                    <p>Assumes that the oldest inventory items are sold first. The cost of the oldest inventory is matched against revenue first.</p>
+                    <div class="pros">
+                        <h4>Pros:</h4>
+                        <ul>
+                            <li>Follows the actual physical flow of goods for most businesses (e.g., perishable items).</li>
+                            <li>Results in a more realistic ending inventory value on the balance sheet (closer to current market prices).</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>Cons:</h4>
+                        <ul>
+                            <li>In a period of inflation, it reports higher profits, which can lead to higher income taxes.</li>
+                            <li>Matches older, cheaper costs against current revenues, which can distort gross profit.</li>
+                        </ul>
+                    </div>
+                </article>
+
+                <article class="method-card lifo">
+                    <h3>🔴 LIFO (Last-In, First-Out)</h3>
+                    <p>Assumes that the newest inventory items are sold first. The cost of the most recent purchases is matched against revenue first.</p>
+                    <div class="pros">
+                        <h4>Pros:</h4>
+                        <ul>
+                            <li>In a period of inflation, it results in lower reported profits and thus lower income taxes.</li>
+                            <li>Better matches current costs with current revenues, giving a more realistic picture of gross profit.</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>Cons:</h4>
+                        <ul>
+                            <li>Does not reflect the actual physical flow of goods for most companies.</li>
+                            <li>Can undervalue ending inventory on the balance sheet, as it's based on older, cheaper costs.</li>
+                            <li>Not permitted under International Financial Reporting Standards (IFRS).</li>
+                        </ul>
+                    </div>
+                </article>
+
+                <article class="method-card avco">
+                    <h3>🟢 AVCO (Average Cost)</h3>
+                    <p>Calculates a new average cost per unit after each purchase. Both COGS and ending inventory are valued at this average cost.</p>
+                    <div class="pros">
+                        <h4>Pros:</h4>
+                        <ul>
+                            <li>Simple to apply and calculate.</li>
+                            <li>Smooths out price fluctuations, providing a middle-ground approach between FIFO and LIFO.</li>
+                            <li>Less prone to manipulation compared to FIFO/LIFO.</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>Cons:</h4>
+                        <ul>
+                            <li>Can be more complex to track with a large number of transactions.</li>
+                            <li>Does not reflect the actual physical flow of goods.</li>
+                            <li>Matches an average cost against current revenue, which may not be as relevant as current costs (LIFO) or current values (FIFO).</li>
+                        </ul>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <p>&copy; 2024 Advanced Inventory Valuation Tool. For Educational Purposes.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const transactionForm = document.getElementById('transaction-form');
+            const saleForm = document.getElementById('sale-form');
+            const inventoryTbody = document.getElementById('inventory-tbody');
+            const totalQtyCell = document.getElementById('total-qty');
+            const totalValueCell = document.getElementById('total-value');
+            const saleDetailsDiv = document.getElementById('sale-details');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const clearAllBtn = document.getElementById('clear-all-btn'); // This button was removed in HTML, re-add if needed
+            const resultsContainer = document.getElementById('results-container');
+
+            // --- State Management ---
+            let userInventory = [];
+            let userSale = null;
+
+            // --- Event Listeners ---
+            transactionForm.addEventListener('submit', addTransaction);
+            saleForm.addEventListener('submit', addSale);
+            calculateBtn.addEventListener('click', performCalculations);
+            
+            // --- Functions ---
+            function addTransaction(event) {
+                event.preventDefault();
+                const type = document.getElementById('transaction-type').value;
+                const date = document.getElementById('transaction-date').value;
+                const qty = parseInt(document.getElementById('quantity').value);
+                const cost = parseFloat(document.getElementById('cost-per-unit').value);
+
+                userInventory.push({ type, date, qty, cost });
+                userInventory.sort((a, b) => new Date(a.date) - new Date(b.date)); // Sort by date
+                updateInventoryTable();
+                transactionForm.reset();
+                validateCalculationButton();
+            }
+
+            function addSale(event) {
+                event.preventDefault();
+                userSale = {
+                    date: document.getElementById('sale-date').value,
+                    qty: parseInt(document.getElementById('sale-quantity').value),
+                    price: parseFloat(document.getElementById('sale-price').value)
+                };
+                updateSaleDetails();
+                saleForm.reset();
+                validateCalculationButton();
+            }
+            
+            function deleteTransaction(index) {
+                userInventory.splice(index, 1);
+                updateInventoryTable();
+                validateCalculationButton();
+            }
+
+            function updateInventoryTable() {
+                inventoryTbody.innerHTML = ''; // Clear existing rows
+                let totalQty = 0;
+                let totalValue = 0;
+
+                userInventory.forEach((item, index) => {
+                    const row = inventoryTbody.insertRow();
+                    const itemTotal = item.qty * item.cost;
+                    totalQty += item.qty;
+                    totalValue += itemTotal;
+                    
+                    row.innerHTML = `
+                        <td>${new Date(item.date).toLocaleDateString()}</td>
+                        <td>${item.type}</td>
+                        <td>${item.qty}</td>
+                        <td>$${item.cost.toFixed(2)}</td>
+                        <td>$${itemTotal.toFixed(2)}</td>
+                        <td><button class="btn btn-danger" onclick="deleteTransaction(${index})">Delete</button></td>
+                    `;
+                });
+
+                totalQtyCell.textContent = totalQty;
+                totalValueCell.textContent = `$${totalValue.toFixed(2)}`;
+            }
+
+            function updateSaleDetails() {
+                if (userSale) {
+                    saleDetailsDiv.style.display = 'block';
+                    document.getElementById('sale-details-date').textContent = new Date(userSale.date).toLocaleDateString();
+                    document.getElementById('sale-details-qty').textContent = userSale.qty;
+                    document.getElementById('sale-details-price').textContent = `$${userSale.price.toFixed(2)}`;
+                    document.getElementById('sale-details-revenue').textContent = `$${(userSale.qty * userSale.price).toFixed(2)}`;
+                } else {
+                    saleDetailsDiv.style.display = 'none';
+                }
+            }
+
+            function clearAllData() {
+                if (confirm('Are you sure you want to clear all data?')) {
+                    userInventory = [];
+                    userSale = null;
+                    updateInventoryTable();
+                    updateSaleDetails();
+                    validateCalculationButton();
+                    resultsContainer.innerHTML = '';
+                    document.querySelectorAll('#summary-table td').forEach(td => td.textContent = '-');
+                }
+            }
+            
+            function validateCalculationButton() {
+                const hasInventory = userInventory.length > 0;
+                const hasSale = userSale !== null;
+                const totalAvailableQty = userInventory.reduce((sum, item) => sum + item.qty, 0);
+                const saleQtyIsPossible = hasSale && userSale.qty <= totalAvailableQty;
+
+                if (hasInventory && hasSale && saleQtyIsPossible) {
+                    calculateBtn.disabled = false;
+                    calculateBtn.textContent = 'Calculate Inventory Valuation';
+                } else if (!hasInventory) {
+                    calculateBtn.disabled = true;
+                    calculateBtn.textContent = 'Add Inventory Data First';
+                } else if (!hasSale) {
+                    calculateBtn.disabled = true;
+                    calculateBtn.textContent = 'Record Sale First';
+                } else if (!saleQtyIsPossible) {
+                    calculateBtn.disabled = true;
+                    calculateBtn.textContent = 'Sale Qty Exceeds Inventory';
+                }
+            }
+
+            function performCalculations() {
+                // Deep copy to avoid modifying original state
+                const inventoryCopy = JSON.parse(JSON.stringify(userInventory));
+                const saleCopy = JSON.parse(JSON.stringify(userSale));
+                
+                // Clear previous results
+                resultsContainer.innerHTML = '';
+                document.querySelectorAll('#summary-table td').forEach(td => td.textContent = '-');
+
+                // Perform calculations
+                const fifoResults = calculateFIFO(inventoryCopy, saleCopy);
+                const lifoResults = calculateLIFO(inventoryCopy, saleCopy);
+                const avcoResults = calculateAVCO(inventoryCopy, saleCopy);
+
+                // Display results
+                displayResult('FIFO (First-In, First-Out)', fifoResults, 'fifo');
+                displayResult('LIFO (Last-In, First-Out)', lifoResults, 'lifo');
+                displayResult('AVCO (Average Cost)', avcoResults, 'avco');
+                
+                updateSummaryTable(fifoResults, 'fifo');
+                updateSummaryTable(lifoResults, 'lifo');
+                updateSummaryTable(avcoResults, 'avco');
+                
+                // Scroll to results
+                document.getElementById('results-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // --- Calculation Logic ---
+            function calculateFIFO(inv, sale) {
+                let cogs = 0; let remainingSale = sale.qty; let steps = `Sale of ${sale.qty} units on ${new Date(sale.date).toLocaleDateString()} (Oldest First):\n`;
+                for (let i = 0; i < inv.length && remainingSale > 0; i++) {
+                    const layer = inv[i]; if (layer.qty > 0) { const soldFromLayer = Math.min(layer.qty, remainingSale);
+                        cogs += soldFromLayer * layer.cost; steps += `  - Sell ${soldFromLayer} units @ $${layer.cost.toFixed(2)} from ${layer.type} (${new Date(layer.date).toLocaleDateString()}).\n`;
+                        layer.qty -= soldFromLayer; remainingSale -= soldFromLayer;
+                    }
+                }
+                let endingInventoryValue = 0; inv.forEach(layer => { if (layer.qty > 0) { endingInventoryValue += layer.qty * layer.cost; }});
+                const revenue = sale.qty * sale.price;
+                const grossProfit = revenue - cogs;
+                return { cogs, endingInventoryValue, revenue, grossProfit, steps };
+            }
+
+            function calculateLIFO(inv, sale) {
+                let cogs = 0; let remainingSale = sale.qty; let steps = `Sale of ${sale.qty} units on ${new Date(sale.date).toLocaleDateString()} (Newest First):\n`;
+                for (let i = inv.length - 1; i >= 0 && remainingSale > 0; i--) {
+                    const layer = inv[i]; if (layer.qty > 0) { const soldFromLayer = Math.min(layer.qty, remainingSale);
+                        cogs += soldFromLayer * layer.cost; steps += `  - Sell ${soldFromLayer} units @ $${layer.cost.toFixed(2)} from ${layer.type} (${new Date(layer.date).toLocaleDateString()}).\n`;
+                        layer.qty -= soldFromLayer; remainingSale -= soldFromLayer;
+                    }
+                }
+                let endingInventoryValue = 0; inv.forEach(layer => { if (layer.qty > 0) { endingInventoryValue += layer.qty * layer.cost; }});
+                const revenue = sale.qty * sale.price;
+                const grossProfit = revenue - cogs;
+                return { cogs, endingInventoryValue, revenue, grossProfit, steps };
+            }
+
+            function calculateAVCO(inv, sale) {
+                let totalQty = 0; let totalCost = 0; let steps = `Sale of ${sale.qty} units on ${new Date(sale.date).toLocaleDateString()} (Average Cost):\n`;
+                inv.forEach(layer => { totalQty += layer.qty; totalCost += layer.qty * layer.cost; });
+                const avgCost = totalCost / totalQty; steps += `  - Average Cost per Unit: $${avgCost.toFixed(2)}\n\n`;
+                const cogs = sale.qty * avgCost; const endingQty = totalQty - sale.qty; const endingInventoryValue = endingQty * avgCost;
+                const revenue = sale.qty * sale.price;
+                const grossProfit = revenue - cogs;
+                steps += `  - COGS: ${sale.qty} units * $${avgCost.toFixed(2)} = $${cogs.toFixed(2)}\n`;
+                return { cogs, endingInventoryValue, revenue, grossProfit, steps };
+            }
+            
+            function displayResult(title, data, methodClass) {
+                const resultDiv = document.createElement('div'); resultDiv.className = `result-box ${methodClass}-result`;
+                resultDiv.innerHTML = `
+                    <h3>${title}</h3>
+                    <p><strong>Total Revenue:</strong> $${data.revenue.toFixed(2)}</p>
+                    <p><strong>Cost of Goods Sold (COGS):</strong> $${data.cogs.toFixed(2)}</p>
+                    <p class="profit"><strong>Gross Profit:</strong> $${data.grossProfit.toFixed(2)}</p>
+                    <p><strong>Ending Inventory Value:</strong> $${data.endingInventoryValue.toFixed(2)}</p>
+                    <div class="calculation-steps">${data.steps}</div>
+                `;
+                resultsContainer.appendChild(resultDiv);
+            }
+
+            function updateSummaryTable(data, method) {
+                document.querySelector(`.revenue-${method}`).textContent = `$${data.revenue.toFixed(2)}`;
+                document.querySelector(`.cogs-${method}`).textContent = `$${data.cogs.toFixed(2)}`;
+                document.querySelector(`.profit-${method}`).textContent = `$${data.grossProfit.toFixed(2)}`;
+                document.querySelector(`.ending-${method}`).textContent = `$${data.endingInventoryValue.toFixed(2)}`;
+            }
+        });
+    </script>
+</body>
+</html>
